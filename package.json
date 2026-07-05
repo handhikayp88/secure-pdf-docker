@@ -1,0 +1,9 @@
+{
+  "name": "secure-pdf-docker",
+  "version": "1.0.0",
+  "type": "commonjs",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "hardhat": "^2.22.0"
+  }
+}

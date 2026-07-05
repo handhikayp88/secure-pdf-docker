@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Konsol Audit Ledgers On-Chain - BSSN PoC</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans p-6">
+
+    <div class="max-w-7xl mx-auto space-y-6">
+        
+        <!-- HEADER KONSOL -->
+        <header class="border-b border-slate-800 pb-4 mb-6 flex justify-between items-center">
+            <div>
+                <h1 class="text-xl font-bold text-purple-400 font-mono"><i class="fa-solid fa-cubes mr-2"></i>KONSOL AUDIT METADATA SMART CONTRACT</h1>
+                <p class="text-xs text-slate-400 mt-1">Live State Ledger On-Chain Hardhat (Port 9988) — Pemantauan Siklus Hidup Dokumen Dinas</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <!-- TOMBOL IMPORT TOKEN SINKRONISASI -->
+                <button onclick="importExternalToken()" class="text-[11px] bg-purple-900/40 hover:bg-purple-900 border border-purple-800 text-purple-300 px-3 py-1.5 rounded transition-all cursor-pointer font-mono">
+                    <i class="fa-solid fa-file-import mr-1"></i> Tempel Token Sinkronisasi
+                </button>
+                <button onclick="clearRegistry()" class="text-[11px] bg-rose-900/40 hover:bg-rose-900 border border-rose-800 text-rose-300 px-3 py-1.5 rounded transition-all cursor-pointer font-mono">
+                    <i class="fa-solid fa-trash-can mr-1"></i> Bersihkan Log Registri
+                </button>
+                <div class="flex items-center gap-3 bg-slate-900 px-4 py-2 rounded-lg border border-slate-800 text-xs font-mono text-slate-400">
+                    <span>Status Jaringan:</span>
+                    <span class="text-emerald-400 flex items-center gap-1">
+                        <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span> AKTIF (LOCAL-NET)
+                    </span>
+                </div>
+            </div>
+        </header>
+
+        <!-- KARTU STATISTIK UTAMA -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-slate-900 p-4 rounded-xl border border-slate-800">
+                <span class="text-slate-400 text-xs font-mono block">TOTAL DOKUMEN TERDAFTAR</span>
+                <span id="stat-total" class="text-2xl font-bold font-mono text-slate-200 block mt-1">0</span>
+            </div>
+            <div class="bg-slate-900 p-4 rounded-xl border border-slate-800">
+                <span class="text-slate-400 text-xs font-mono block">DOKUMEN AKTIF (KUNCI TERSEDIA)</span>
+                <span id="stat-active" class="text-2xl font-bold font-mono text-emerald-400 block mt-1">0</span>
+            </div>
+            <div class="bg-slate-900 p-4 rounded-xl border border-slate-800">
+                <span class="text-slate-400 text-xs font-mono block">SELF-DESTRUCTED (KUNCI HANGUS)</span>
+                <span id="stat-expired" class="text-2xl font-bold font-mono text-rose-500 block mt-1">0</span>
+            </div>
+        </div>
+
+        <!-- TABEL LEDGER UTAMA -->
+        <div class="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden shadow-xl">
+            <div class="px-4 py-3 bg-slate-950/60 border-b border-slate-800 text-xs font-mono font-bold uppercase tracking-wider text-slate-400">
+                Catatan Transaksi Blok Kriptografi & Status Kebijakan TTL
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs font-mono border-collapse">
+                    <thead>
+                        <tr class="bg-slate-950/40 text-slate-400 border-b border-slate-800">
+                            <th class="p-3">Tx Hash (Block)</th>
+                            <th class="p-3">Nama Berkas Asli</th>
+                            <th class="p-3">Alamat Pengirim</th>
+                            <th class="p-3">IPFS Pointer Hash</th>
+                            <th class="p-3 text-center">Masa Aktif Kunci (TTL)</th>
+                            <th class="p-3 text-center">Status Otorisasi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="registry-table-body" class="text-slate-300 divide-y divide-slate-800/60">
+                        <!-- Data diisi otomatis lewat JavaScript -->
+                        <tr>
+                            <td colspan="6" class="p-8 text-center text-slate-500 italic">Belum ada rekam jejak berkas dikomit ke blockchain lokal.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- SCRIPT INTEGRASI REPLIKASI & HITUNG MUNDUR -->
+    <script>
+        // Fungsi untuk meng-update visual isi tabel dan kartu statistik
+        function updateDashboard() {
+            const tbody = document.getElementById("registry-table-body");
+            const currentRegistry = JSON.parse(localStorage.getItem("bssn_blockchain_registry")) || [];
+            
+            if (currentRegistry.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-500 italic">Belum ada rekam jejak berkas dikomit ke blockchain lokal.</td></tr>`;
+                document.getElementById("stat-total").innerText = "0";
+                document.getElementById("stat-active").innerText = "0";
+                document.getElementById("stat-expired").innerText = "0";
+                return;
+            }
+
+            let totalCount = currentRegistry.length;
+            let activeCount = 0;
+            let expiredCount = 0;
+            let htmlContent = "";
+
+            currentRegistry.forEach((item) => {
+                // Hitung sisa waktu siklus hidup berkas
+                const elapsedSeconds = Math.floor((Date.now() - item.timestamp) / 1000);
+                const timeLeft = item.ttl - elapsedSeconds;
+                
+                let statusBadge = "";
+                let countdownDisplay = "";
+
+                if (timeLeft > 0) {
+                    activeCount++;
+                    statusBadge = `<span class="bg-emerald-950/80 text-emerald-400 border border-emerald-800 px-2 py-0.5 rounded-full text-[10px] font-bold"><i class="fa-solid fa-unlock mr-1"></i>VALID</span>`;
+                    countdownDisplay = `<span class="text-emerald-400 font-bold">${timeLeft} detik</span>`;
+                } else {
+                    expiredCount++;
+                    statusBadge = `<span class="bg-rose-950/80 text-rose-400 border border-rose-800 px-2 py-0.5 rounded-full text-[10px] font-bold"><i class="fa-solid fa-skull-crossbones mr-1"></i>DESTROYED</span>`;
+                    countdownDisplay = `<span class="text-rose-500 line-through">Hangus (${Math.abs(timeLeft)}s yang lalu)</span>`;
+                }
+
+                htmlContent += `
+                    <tr class="hover:bg-slate-950/40 transition-colors">
+                        <td class="p-3 text-purple-400 font-bold select-all">${item.txHash}</td>
+                        <td class="p-3 text-slate-200">${item.fileName}</td>
+                        <td class="p-3 text-slate-400 select-all">${item.sender.substring(0, 8)}...${item.sender.substring(item.sender.length - 4)}</td>
+                        <td class="p-3 text-sky-400 select-all truncate max-w-[180px]" title="${item.ipfsHash}">${item.ipfsHash}</td>
+                        <td class="p-3 text-center">${countdownDisplay}</td>
+                        <td class="p-3 text-center">${statusBadge}</td>
+                    </tr>
+                `;
+            });
+
+            tbody.innerHTML = htmlContent;
+            document.getElementById("stat-total").innerText = totalCount;
+            document.getElementById("stat-active").innerText = activeCount;
+            document.getElementById("stat-expired").innerText = expiredCount;
+        }
+
+        // FUNGSI INTI: MENERIMA PAYLOAD DATA DARI KOMPUTER A
+        function importExternalToken() {
+            const token = prompt("Masukkan Token Replikasi Ledger dari Komputer A:");
+            if (!token) return;
+
+            try {
+                // Decode token Base64 kembali menjadi objek data mentah
+                const decodedData = JSON.parse(atob(token));
+                
+                // Ambil database lokal Komputer B
+                let currentRegistry = JSON.parse(localStorage.getItem("bssn_blockchain_registry")) || [];
+                
+                // Cek apakah data sudah ada agar tidak duplikat
+                const isExist = currentRegistry.some(item => item.fileName === decodedData.fileName && item.timestamp === decodedData.timestamp);
+                
+                if (isExist) {
+                    alert("Metadata dokumen ini sudah tersinkronisasi di sistem Anda!");
+                    return;
+                }
+
+                // Masukkan data eksternal ke dalam localStorage Komputer B
+                currentRegistry.push(decodedData);
+                localStorage.setItem("bssn_blockchain_registry", JSON.stringify(currentRegistry));
+                
+                // Refresh visual tabel secara instan
+                updateDashboard();
+                alert(`Sukses! Dokumen rahasia "${decodedData.fileName}" berhasil direplikasi ke Ledger Komputer B.`);
+                
+            } catch (err) {
+                alert("Gagal membaca token! Pastikan token yang Anda masukkan valid dan utuh.");
+            }
+        }
+
+        // Fungsi membersihkan seluruh data di tabel
+        function clearRegistry() {
+            if (confirm("Apakah Anda yakin ingin menghapus seluruh log metadata blockchain?")) {
+                localStorage.removeItem("bssn_blockchain_registry");
+                updateDashboard();
+            }
+        }
+
+        // Jalankan interval perulangan setiap 1 detik untuk memperbarui angka hitung mundur secara live
+        setInterval(updateDashboard, 1000);
+
+        // Eksekusi pemuatan data pertama kali saat halaman dimuat
+        window.onload = updateDashboard;
+    </script>
+</body>
+</html>

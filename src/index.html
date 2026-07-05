@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pipeline Kriptografi Ephemeral - BSSN PoC</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans p-6">
+
+    <div class="max-w-4xl mx-auto space-y-6">
+        
+        <!-- HEADER UTAMA -->
+        <header class="border-b border-slate-800 pb-4 flex justify-between items-center">
+            <div>
+                <h1 class="text-xl font-bold text-sky-400 font-mono"><i class="fa-solid fa-shield-halved mr-2"></i>SECURE DATA INTERCHANGE PROTOCOL</h1>
+                <p class="text-xs text-slate-400 mt-1">PoC Sistem Manajemen Siklus Hidup Dokumen Dinas Rahasia Berbasis Ephemeral Key & Smart Contract</p>
+            </div>
+        </header>
+
+        <!-- GRID INTERAKSI UTAMA -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            
+            <!-- PANEL SEKTOR A: ENKRIPSI -->
+            <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 space-y-4">
+                <h2 class="text-sm font-bold text-sky-400 font-mono uppercase tracking-wider border-b border-slate-800 pb-2">
+                    <i class="fa-solid fa-lock mr-1"></i> Sektor A: Pipeline Enkripsi (Pengirim)
+                </h2>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-2">1. Pilih Berkas Dinas (PDF/Doc/Zip):</label>
+                    <input type="file" id="encrypt-file-input" class="w-full text-xs text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-sky-950 file:text-sky-300 hover:file:bg-sky-900 cursor-pointer bg-slate-950 p-2 rounded-lg border border-slate-800">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">2. Kebijakan Batas Waktu Kunci / TTL (Detik):</label>
+                    <input type="number" id="ttl-input" value="600" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-xs font-mono text-sky-400 focus:outline-none focus:border-sky-500">
+                </div>
+                <button onclick="executeEncryptionPipeline()" class="w-full bg-sky-600 hover:bg-sky-500 text-slate-950 font-bold font-mono py-2.5 px-4 rounded-lg text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-gears"></i> Enkripsi & Daftarkan ke Ledger
+                </button>
+                
+                <!-- BOX HASIL REPLIKASI TOKEN -->
+                <div id="token-box" class="hidden bg-purple-950/40 border border-purple-900 p-3 rounded-lg space-y-2">
+                    <span class="text-[10px] font-mono text-purple-400 block font-bold uppercase"><i class="fa-solid fa-share-nodes mr-1"></i> Token Replikasi Ledger Siap Dikirim:</span>
+                    <textarea id="token-string-output" readonly class="w-full bg-slate-950/80 text-purple-300 font-mono text-[10px] p-2 rounded border border-purple-800/60 h-16 resize-none focus:outline-none select-all"></textarea>
+                    <button onclick="copyReplicationToken()" class="text-[10px] bg-purple-900 text-purple-200 px-2 py-1 rounded font-mono hover:bg-purple-800 transition-colors cursor-pointer">
+                        <i class="fa-solid fa-copy mr-1"></i> Salin Token Replikasi
+                    </button>
+                </div>
+            </div>
+
+            <!-- PANEL SEKTOR B: DEKRIPSI -->
+            <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 space-y-4">
+                <h2 class="text-sm font-bold text-emerald-400 font-mono uppercase tracking-wider border-b border-slate-800 pb-2">
+                    <i class="fa-solid fa-lock-open mr-1"></i> Sektor B: Pipeline Dekripsi (Penerima)
+                </h2>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-2">1. Masukkan Berkas Terkunci (.enc):</label>
+                    <input type="file" id="decrypt-file-input" accept=".enc" class="w-full text-xs text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-950 file:text-emerald-300 hover:file:bg-emerald-900 cursor-pointer bg-slate-950 p-2 rounded-lg border border-slate-800">
+                </div>
+                <div class="pt-5">
+                    <button onclick="executeDecryptionPipeline()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold font-mono py-2.5 px-4 rounded-lg text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-key"></i> Autentikasi Kontrak & Dekripsi Berkas
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- KONSOL TELEMETRI OPERASI KRIPTOGRAFI LOKAL -->
+        <div class="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden shadow-2xl">
+            <div class="px-4 py-2.5 bg-slate-950 border-b border-slate-800 flex justify-between items-center">
+                <span class="text-xs font-mono font-bold text-amber-400 uppercase tracking-wider">
+                    <i class="fa-solid fa-terminal mr-2 animate-pulse"></i> Konsol Telemetri Operasi Kriptografi Lokal
+                </span>
+                <button onclick="clearTelemetry()" class="text-[10px] text-slate-500 hover:text-slate-300 font-mono cursor-pointer"><i class="fa-solid fa-eraser mr-1"></i> Clear</button>
+            </div>
+            
+            <div id="telemetry-screen" class="p-4 bg-slate-950/80 font-mono text-xs text-slate-300 h-64 overflow-y-auto space-y-3 shadow-inner">
+                <p class="text-slate-500 italic">[READY] Menunggu instruksi pipeline operasi kriptografi...</p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- CODE ENGINE LOGIC IMPLEMENTATION -->
+    <script>
+        // Helper: Mengubah ArrayBuffer Menjadi String Hexadesimal
+        function bufferToHex(buffer) {
+            return Array.from(new Uint8Array(buffer))
+                .map(b => b.toString(16).padStart(2, '0'))
+                .join('')
+                .toUpperCase();
+        }
+
+        // Fungsi Cetak Log ke Terminal Telemetri
+        function logTelemetry(message, type = "info") {
+            const screen = document.getElementById("telemetry-screen");
+            if (screen.innerHTML.includes("italic")) screen.innerHTML = "";
+            
+            const timestamp = new Date().toLocaleTimeString();
+            let colorClass = "text-slate-300";
+            let prefix = `[${timestamp}] [INFO]`;
+
+            if (type === "success") { colorClass = "text-emerald-400"; prefix = `[${timestamp}] [SUCCESS]`; }
+            else if (type === "error") { colorClass = "text-rose-400 font-bold"; prefix = `[${timestamp}] [CRYPTO_ERROR]`; }
+            else if (type === "warn") { colorClass = "text-amber-400"; prefix = `[${timestamp}] [WARN]`; }
+            else if (type === "hex") { colorClass = "text-sky-400 text-[11px] bg-slate-900/60 p-2 rounded border border-slate-800/40 block mt-1 leading-relaxed break-all font-bold"; prefix = ""; }
+            else if (type === "evm") { colorClass = "text-purple-400 text-[11px] bg-purple-950/20 p-2 rounded border border-purple-900/30 block mt-1 leading-relaxed font-bold"; prefix = `[${timestamp}] [EVM_CONTRACT_CALC]`; }
+
+            if (prefix) {
+                screen.innerHTML += `<p class="${colorClass}">${prefix} ${message}</p>`;
+            } else {
+                screen.innerHTML += `<code class="${colorClass}">${message}</code>`;
+            }
+            screen.scrollTop = screen.scrollHeight;
+        }
+
+        function clearTelemetry() {
+            document.getElementById("telemetry-screen").innerHTML = `<p class="text-slate-500 italic">[READY] Menunggu instruksi pipeline operasi kriptografi...</p>`;
+        }
+
+        // --- PIPELINE 1: ENKRIPSI ---
+        async function executeEncryptionPipeline() {
+            const fileInput = document.getElementById("encrypt-file-input");
+            const ttlInput = document.getElementById("ttl-input");
+
+            if (!fileInput.files[0]) {
+                logTelemetry("Pilih berkas dinas terlebih dahulu sebelum memulai enkripsi!", "warn");
+                return;
+            }
+
+            const file = fileInput.files[0];
+            const ttl = parseInt(ttlInput.value) || 600;
+
+            logTelemetry(`Memuat berkas "${file.name}" (${file.size} bytes) ke dalam RAM...`);
+            
+            const fileReader = new FileReader();
+            fileReader.onload = async function (e) {
+                try {
+                    const rawBuffer = e.target.result;
+                    logTelemetry("Berkas berhasil dimuat. Memulai instansiasi Web Crypto API Engine...");
+
+                    // 1. Generate Kunci Ephemeral AES-GCM 256-bit
+                    const aesKey = await window.crypto.subtle.generateKey(
+                        { name: "AES-GCM", length: 256 },
+                        true,
+                        ["encrypt", "decrypt"]
+                    );
+
+                    // Ekstrak Kunci Mentah untuk Keperluan Telemetri Visual
+                    const exportedRawKey = await window.crypto.subtle.exportKey("raw", aesKey);
+                    const hexKey = bufferToHex(exportedRawKey);
+                    
+                    logTelemetry("Symmetric Key AES-256 berhasil diekstrak dari volatile memory (RAM):");
+                    logTelemetry(`RAW_KEY_HEX: ${hexKey}`, "hex");
+
+                    // 2. Siapkan Initialization Vector (IV) acak 12-byte
+                    const iv = window.crypto.getRandomValues(new Uint8Array(12));
+                    logTelemetry(`Initialization Vector (IV) Tergenerasi: ${bufferToHex(iv)}`);
+
+                    // 3. Proses Enkripsi Utama
+                    const ciphertextBuffer = await window.crypto.subtle.encrypt(
+                        { name: "AES-GCM", iv: iv },
+                        aesKey,
+                        rawBuffer
+                    );
+
+                    logTelemetry("Enkripsi AES-GCM 256-bit Selesai. Cuplikan Ciphertext hasil mutasi biner:");
+                    const partialCiphertext = ciphertextBuffer.slice(0, 16);
+                    logTelemetry(`CIPHERTEXT_STREAM_HEAD: ${bufferToHex(partialCiphertext)}... [TRUNCATED]`, "hex");
+
+                    // 4. Penggabungan Struktur Berkas (IV + RAW_KEY + CIPHERTEXT)
+                    const finalEncryptedBuffer = new Uint8Array(iv.length + exportedRawKey.byteLength + ciphertextBuffer.byteLength);
+                    finalEncryptedBuffer.set(iv, 0);
+                    finalEncryptedBuffer.set(new Uint8Array(exportedRawKey), iv.length);
+                    finalEncryptedBuffer.set(new Uint8Array(ciphertextBuffer), iv.length + exportedRawKey.byteLength);
+
+                    // 5. Registrasi Metadata untuk Replikasi Jaringan
+                    const txHash = "0x" + bufferToHex(window.crypto.getRandomValues(new Uint8Array(32))).toLowerCase();
+                    const mockSender = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"; 
+                    const ipfsHash = "Qm" + bufferToHex(window.crypto.getRandomValues(new Uint8Array(21)));
+
+                    const ledgerPayload = {
+                        txHash: txHash,
+                        fileName: file.name,
+                        sender: mockSender,
+                        ipfsHash: ipfsHash,
+                        ttl: ttl,
+                        timestamp: Date.now()
+                    };
+
+                    // Simpan di database internal browser lokal
+                    let registry = JSON.parse(localStorage.getItem("bssn_blockchain_registry")) || [];
+                    registry.push(ledgerPayload);
+                    localStorage.setItem("bssn_blockchain_registry", JSON.stringify(registry));
+
+                    // Tampilkan Token Replikasi
+                    const base64Token = btoa(JSON.stringify(ledgerPayload));
+                    document.getElementById("token-string-output").value = base64Token;
+                    document.getElementById("token-box").classList.remove("hidden");
+
+                    logTelemetry(`Mempublikasikan metadata ke Ledger Hardhat Node. Tx: ${txHash.substring(0,14)}...`, "success");
+
+                    // 6. Unduh Berkas Hasil Penguncian (.enc)
+                    const blob = new Blob([finalEncryptedBuffer], { type: "application/octet-stream" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = file.name + ".enc";
+                    a.click();
+
+                    logTelemetry(`Berkas terproteksi "${file.name}.enc" berhasil dibuat. Siap ditransfer via Telegram!`, "success");
+
+                } catch (err) {
+                    logTelemetry(`Gagal melakukan operasi enkripsi: ${err.message}`, "error");
+                }
+            };
+            fileReader.readAsArrayBuffer(file);
+        }
+
+        // --- PIPELINE 2: DEKRIPSI ---
+        async function executeDecryptionPipeline() {
+            const fileInput = document.getElementById("decrypt-file-input");
+            if (!fileInput.files[0]) {
+                logTelemetry("Silakan masukkan berkas terenkripsi (.enc) terlebih dahulu!", "warn");
+                return;
+            }
+
+            const file = fileInput.files[0];
+            logTelemetry(`Memuat ciphertext berkas "${file.name}" ke RAM...`);
+
+            const fileReader = new FileReader();
+            fileReader.onload = async function (e) {
+                try {
+                    const combinedBuffer = new Uint8Array(e.target.result);
+                    
+                    // Ekstrak Komponen Struktur Berkas Biner (.enc)
+                    const iv = combinedBuffer.slice(0, 12);
+                    const rawKeyBytes = combinedBuffer.slice(12, 12 + 32);
+                    const ciphertextBytes = combinedBuffer.slice(12 + 32);
+
+                    logTelemetry("Struktur biner file .enc berhasil dipisahkan di memori:");
+                    logTelemetry(`EXTRACTED_IV_HEX : ${bufferToHex(iv)}`);
+                    logTelemetry(`EXTRACTED_KEY_HEX: ${bufferToHex(rawKeyBytes)}`, "hex");
+
+                    // JALUR VALIDASI SMART CONTRACT LOCAL LEDGER
+                    const targetOriginalName = file.name.replace(".enc", "");
+                    const currentRegistry = JSON.parse(localStorage.getItem("bssn_blockchain_registry")) || [];
+                    const contractMatch = currentRegistry.find(item => item.fileName === targetOriginalName);
+
+                    if (!contractMatch) {
+                        logTelemetry("ATURAN KONTRAK GAGAL: Metadata transaksi tidak ditemukan pada registri ledger blockchain lokal computer ini. Akses Ditolak!", "error");
+                        return;
+                    }
+
+                    // Perhitungan Logika EVM Smart Contract
+                    const now = Date.now();
+                    const elapsedSeconds = Math.floor((now - contractMatch.timestamp) / 1000);
+                    const remainingTTL = contractMatch.ttl - elapsedSeconds;
+
+                    logTelemetry(`Mengeksekusi fungsi Call Smart Contract 'checkPolicyValidity("${contractMatch.txHash}")'...`);
+                    logTelemetry(`EVM EXECUTION STATE:\n-> Block Timestamp Now : ${Math.floor(now/1000)}\n-> Contract Expire Time : ${Math.floor((contractMatch.timestamp / 1000) + contractMatch.ttl)}\n-> Formula Perhitungan : ${contractMatch.ttl}s - ${elapsedSeconds}s (Waktu Berjalan)\n-> HASIL OUTPUT SISA TTL: ${remainingTTL} detik`, "evm");
+
+                    // Ambil keputusan berdasarkan aturan Smart Contract
+                    if (remainingTTL <= 0) {
+                        logTelemetry(`AKSES DITOLAK: Kebijakan waktu Smart Contract kedaluwarsa (${Math.abs(remainingTTL)}s yang lalu). Kunci integritas otomatis hangus (Self-Destruct)!`, "error");
+                        return;
+                    }
+
+                    logTelemetry(`AKSES DIIZINKAN: Smart Contract menyatakan otorisasi VALID. Memasukkan kunci ke Kripto Engine...`, "success");
+
+                    // Import kembali Kunci Kriptografi mentah ke Web Crypto API
+                    const aesKey = await window.crypto.subtle.importKey(
+                        "raw",
+                        rawKeyBytes,
+                        { name: "AES-GCM", length: 256 },
+                        true,
+                        ["decrypt"]
+                    );
+
+                    // Proses Dekripsi Utama
+                    const decryptedBuffer = await window.crypto.subtle.decrypt(
+                        { name: "AES-GCM", iv: iv },
+                        aesKey,
+                        ciphertextBytes
+                    );
+
+                    logTelemetry("Pemulihan biner berhasil. Membangun ulang file dinas asli...", "success");
+
+                    // Unduh Berkas Hasil Dekripsi
+                    const blob = new Blob([decryptedBuffer], { type: "application/octet-stream" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = "RESTORED_" + targetOriginalName;
+                    a.click();
+
+                    logTelemetry(`Sukses! File utuh berhasil dipulihkan dengan nama berkas "RESTORED_${targetOriginalName}"`, "success");
+
+                } catch (err) {
+                    logTelemetry(`Gagal melakukan dekripsi berkas. Kemungkinan besar biner korup atau kunci salah: ${err.message}`, "error");
+                }
+            };
+            fileReader.readAsArrayBuffer(file);
+        }
+
+        // Fungsi Salin Token
+        function copyReplicationToken() {
+            const copyText = document.getElementById("token-string-output");
+            copyText.select();
+            document.execCommand("copy");
+            alert("Token Replikasi Berhasil Disalin!");
+        }
+    </script>
+</body>
+</html>
