@@ -3,6 +3,10 @@
 
 require("dotenv").config();
 
+// Fix global: BigInt dari Web3 v4 / ethers tidak bisa JSON.stringify secara default
+// Ini harus di-declare sebelum apapun
+BigInt.prototype.toJSON = function () { return this.toString(); };
+
 const express = require("express");
 const cors    = require("cors");
 const helmet  = require("helmet");
@@ -13,6 +17,7 @@ const WebSocket = require("ws");
 const fileRoutes  = require("./routes/file.routes");
 const auditRoutes = require("./routes/audit.routes");
 const mathRoutes  = require("./routes/math.routes");
+const institutionsRoutes = require("./routes/institutions.routes");
 const errorMiddleware  = require("./middleware/error.middleware");
 const loggerMiddleware = require("./middleware/logger.middleware");
 
@@ -124,9 +129,10 @@ app.get("/health", (req, res) => {
 });
 
 // API Routes
-app.use("/api/v1/files",  fileRoutes);
-app.use("/api/v1/audit",  auditRoutes);
-app.use("/api/v1/math",   mathRoutes);
+app.use("/api/v1/files",        fileRoutes);
+app.use("/api/v1/audit",        auditRoutes);
+app.use("/api/v1/math",         mathRoutes);
+app.use("/api/v1/institutions", institutionsRoutes);
 
 // 404 Handler
 app.use((req, res) => {
@@ -148,12 +154,43 @@ async function initializeServices() {
     console.log(`\n[INIT] Inisialisasi Secure Exchange Backend (Instance ${INSTANCE})...`);
 
     // Inisialisasi RSA keys
-    keysConfig.loadOrGenerateKeyPair(INSTANCE);
-    // Pastikan ada key pair untuk instance lainnya juga (untuk demo)
+    const { publicKey: myPublicKey } = keysConfig.loadOrGenerateKeyPair(INSTANCE);
+    // Generate key pair untuk instance lain juga (agar bisa demo cross-instance)
     try { keysConfig.loadOrGenerateKeyPair(INSTANCE === "A" ? "B" : "A"); } catch (e) {}
 
     // Test koneksi database
     await testDB();
+
+    // Sinkronisasi public key ke database — pastikan DB punya key asli
+    try {
+        const ethAddress = process.env.INSTANCE_ETH_ADDRESS ||
+            (INSTANCE === "A"
+                ? "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
+                : "0x70997970C51812dc3A010C7d01b50e0d17dc79C8");
+
+        const { pool } = require("./config/database");
+        const [rows] = await pool.execute(
+            "SELECT id FROM institutions WHERE eth_address = ?", [ethAddress]
+        );
+        if (rows.length > 0) {
+            await pool.execute(
+                "UPDATE institutions SET public_key = ? WHERE eth_address = ?",
+                [myPublicKey, ethAddress]
+            );
+            console.log(`[INIT] Public key Instance ${INSTANCE} disinkronisasi ke DB (${ethAddress.slice(0, 10)}...)`);
+        } else {
+            await pool.execute(
+                `INSERT INTO institutions (name, eth_address, public_key, role, is_active)
+                 VALUES (?, ?, ?, ?, 1)
+                 ON DUPLICATE KEY UPDATE public_key = VALUES(public_key), name = VALUES(name)`,
+                [`Instance ${INSTANCE}`, ethAddress, myPublicKey,
+                 INSTANCE === "A" ? "sender" : "receiver"]
+            );
+            console.log(`[INIT] Institusi Instance ${INSTANCE} didaftarkan ke DB`);
+        }
+    } catch (e) {
+        console.warn("[INIT] Gagal sinkronisasi public key ke DB:", e.message);
+    }
 
     // Test koneksi MinIO
     await testMinio();

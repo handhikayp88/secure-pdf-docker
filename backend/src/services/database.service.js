@@ -218,6 +218,19 @@ async function getAllInstitutions() {
 }
 
 /**
+ * Simpan instansi baru ke database
+ */
+async function saveInstitution({ name, ethAddress, publicKey, role = "both" }) {
+    const sql = `
+        INSERT INTO institutions (name, eth_address, public_key, role, is_active)
+        VALUES (?, ?, ?, ?, 1)
+    `;
+    const result = await query(sql, [name, ethAddress, publicKey, role]);
+    console.log(`[DATABASE] Instansi disimpan: ${name} (${ethAddress})`);
+    return result.insertId;
+}
+
+/**
  * Simpan crypto step log untuk Dashboard C
  */
 async function saveCryptoStepLog(data) {
@@ -252,5 +265,6 @@ module.exports = {
     getAccessLogs,
     getInstitution,
     getAllInstitutions,
+    saveInstitution,
     saveCryptoStepLog
 };
