@@ -1,0 +1,27 @@
+# ============================================================
+# Dockerfile.backend — Node.js Backend Server
+# Port: 3000 (Instance A) atau 3001 (Instance B)
+# ============================================================
+
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Install dependencies backend
+COPY backend/package.json backend/package-lock.json* ./
+RUN npm install --no-audit --no-fund --omit=dev
+
+# Salin source backend
+COPY backend/ .
+
+# Salin entrypoint script
+COPY docker/backend-entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+# Volume untuk keys RSA dan contract data
+VOLUME ["/contract-data"]
+
+# Port default (di-override via env di docker-compose)
+EXPOSE 3000
+
+ENTRYPOINT ["/entrypoint.sh"]

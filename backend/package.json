@@ -1,0 +1,38 @@
+{
+  "name": "secure-exchange-backend",
+  "version": "1.0.0",
+  "description": "Backend Node.js untuk Secure Data Exchange System",
+  "type": "commonjs",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "dev:a": "PORT=3000 INSTANCE=A nodemon server.js",
+    "dev:b": "PORT=3001 INSTANCE=B nodemon server.js",
+    "start:a": "PORT=3000 INSTANCE=A node server.js",
+    "start:b": "PORT=3001 INSTANCE=B node server.js",
+    "test": "jest --testPathPattern=tests/ --forceExit",
+    "generate-keys": "node src/scripts/generate-keys.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "helmet": "^7.1.0",
+    "morgan": "^1.10.0",
+    "multer": "^1.4.5-lts.1",
+    "minio": "^8.0.1",
+    "mysql2": "^3.10.1",
+    "uuid": "^10.0.0",
+    "web3": "^4.9.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "nodemon": "^3.1.4"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testTimeout": 30000
+  }
+}

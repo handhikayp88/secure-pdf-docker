@@ -1,0 +1,59 @@
+{
+  "description": "Demo data untuk simulasi pipeline kriptografi di Dashboard C",
+  "steps": [
+    {
+      "name": "File Hashing",
+      "algorithm": "SHA-256",
+      "input": "test-document.pdf (12.5 KB)",
+      "output": "a3f2e1b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2",
+      "rawHex": "a3f2e1b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2",
+      "duration": 12,
+      "status": "done"
+    },
+    {
+      "name": "AES Key Generation",
+      "algorithm": "CSPRNG",
+      "input": "32 bytes random",
+      "output": "7f4a2b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a",
+      "rawHex": "7f4a2b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a",
+      "duration": 1,
+      "status": "done"
+    },
+    {
+      "name": "File Encryption",
+      "algorithm": "AES-256-GCM",
+      "input": "Buffer(12800 bytes) + AES Key",
+      "output": "Buffer(12816 bytes) encrypted | Nonce: 3d8f2a1b4c5e6f7a | AuthTag: e8f9a0b1c2d3e4f5",
+      "rawHex": "e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4",
+      "duration": 45,
+      "status": "done"
+    },
+    {
+      "name": "AES Key Encryption",
+      "algorithm": "RSA-2048-OAEP",
+      "input": "AES Key (32 bytes) + Recipient Public Key (2048-bit)",
+      "output": "Encrypted AES Key (256 bytes)",
+      "rawHex": "8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8",
+      "duration": 8,
+      "status": "done"
+    },
+    {
+      "name": "Digital Signature",
+      "algorithm": "RSA-SHA256",
+      "input": "SHA-256 Hash (32 bytes) + Sender Private Key (2048-bit)",
+      "output": "Signature (256 bytes)",
+      "rawHex": "1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8",
+      "duration": 15,
+      "status": "done"
+    },
+    {
+      "name": "Blockchain Transaction",
+      "algorithm": "Ethereum TX",
+      "input": "uploadDocument(docHash, minioPath, [receivers], ttl, docType)",
+      "output": "TX: 0xabc123...def456 | Block: 42 | Gas: 185234",
+      "rawHex": "abc123def456789abc123def456789abc123def456789abc123def456789abc123",
+      "duration": 2100,
+      "status": "done"
+    }
+  ]
+}

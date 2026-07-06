@@ -1,0 +1,22 @@
+{
+  "name": "dashboard-c-crypto-math",
+  "version": "1.0.0",
+  "description": "Dashboard C - Crypto Math Visualization - Secure Data Exchange System",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 8082",
+    "build": "vite build",
+    "preview": "vite preview --port 8082"
+  },
+  "dependencies": {
+    "vue": "^3.4.0",
+    "axios": "^1.7.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.0.0",
+    "vite": "^5.3.0",
+    "tailwindcss": "^3.4.0",
+    "postcss": "^8.4.0",
+    "autoprefixer": "^10.4.0"
+  }
+}

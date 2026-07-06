@@ -1,0 +1,27 @@
+# ============================================================
+# Dockerfile.deployer — Deploy Smart Contract ke Ganache
+# One-shot container: compile + deploy + save ABI
+# ============================================================
+
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Install dependencies hardhat dari root package.json
+COPY package.json package-lock.json* ./
+RUN npm install --no-audit --no-fund
+
+# Salin source contract dan scripts
+COPY contracts/    ./contracts/
+COPY scripts/      ./scripts/
+COPY hardhat.config.cjs ./
+COPY .env          ./.env
+
+# Entrypoint script
+COPY docker/deployer-entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+# Volume untuk berbagi hasil deploy dengan backend
+VOLUME ["/contract-data"]
+
+ENTRYPOINT ["/entrypoint.sh"]
